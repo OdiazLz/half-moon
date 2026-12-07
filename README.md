@@ -1,4 +1,4 @@
-# MenuLuna
+# Half Moon
 A half-moon game launcher for your Windows desktop.
 Hover over the icon, scroll through your games and click to play.
 
