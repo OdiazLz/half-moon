@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace MenuLuna;
+namespace HalfMoon;
 
 class Settings
 {
@@ -23,8 +23,8 @@ class Settings
 
 static class Config
 {
-    public static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MenuLuna");
-    public static readonly string Games = Path.Combine(Folder, "Juegos");
+    public static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HalfMoon");
+    public static readonly string Games = Path.Combine(Folder, "Games");
     static readonly string FilePath = Path.Combine(Folder, "config.json");
     static readonly JsonSerializerOptions Options = new() { WriteIndented = true, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
 
@@ -34,6 +34,7 @@ static class Config
 
     public static void Load()
     {
+        ImportOldVersion();
         Directory.CreateDirectory(Games);
         FirstRun = !File.Exists(FilePath);
         try
@@ -45,11 +46,7 @@ static class Config
             File.Copy(FilePath, FilePath + ".bak", true);
         }
         Normalize(Current);
-        if (FirstRun)
-        {
-            ImportOldPosition();
-            Write();
-        }
+        if (FirstRun) Write();
     }
 
     static void Normalize(Settings s)
@@ -66,14 +63,17 @@ static class Config
         s.HoverDelay = Math.Clamp(s.HoverDelay, 0, 1000);
     }
 
-    static void ImportOldPosition()
+    static void ImportOldVersion()
     {
-        string old = Path.Combine(Folder, "posicion.txt");
-        if (!File.Exists(old)) return;
-        var parts = File.ReadAllText(old).Split(';');
-        var inv = System.Globalization.CultureInfo.InvariantCulture;
-        if (parts.Length == 2 && double.TryParse(parts[0], inv, out double x) && double.TryParse(parts[1], inv, out double y))
-            (Current.X, Current.Y) = (x, y);
+        string old = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MenuLuna");
+        if (Directory.Exists(Games) || !Directory.Exists(old)) return;
+        Directory.CreateDirectory(Games);
+        string oldGames = Path.Combine(old, "Juegos");
+        if (Directory.Exists(oldGames))
+            foreach (string f in Directory.GetFiles(oldGames)) File.Copy(f, Path.Combine(Games, Path.GetFileName(f)), true);
+        foreach (string f in Directory.GetFiles(old).Where(x => Path.GetFileName(x).StartsWith("icono."))) File.Copy(f, Path.Combine(Folder, Path.GetFileName(f)), true);
+        string config = Path.Combine(old, "config.json");
+        if (File.Exists(config)) File.WriteAllText(FilePath, File.ReadAllText(config).Replace(@"\\MenuLuna\\icono", @"\\HalfMoon\\icono"));
     }
 
     static void Write() => File.WriteAllText(FilePath, JsonSerializer.Serialize(Current, Options));

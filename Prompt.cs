@@ -1,4 +1,4 @@
-namespace MenuLuna;
+namespace HalfMoon;
 
 static class Prompt
 {

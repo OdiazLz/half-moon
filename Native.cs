@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace MenuLuna;
+namespace HalfMoon;
 
 static class Native
 {

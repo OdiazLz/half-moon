@@ -1,6 +1,6 @@
 using System.Windows.Markup;
 
-namespace MenuLuna;
+namespace HalfMoon;
 
 static class Menus
 {

@@ -3,7 +3,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
 using System.Windows.Threading;
 
-namespace MenuLuna;
+namespace HalfMoon;
 
 class MoonWindow : Window
 {
@@ -28,7 +28,7 @@ class MoonWindow : Window
     public MoonWindow(DesktopIcon icon, Point center, bool preview)
     {
         this.icon = icon;
-        Title = "MenuLuna";
+        Title = "Half Moon";
         WindowStyle = WindowStyle.None;
         ResizeMode = ResizeMode.NoResize;
         AllowsTransparency = true;

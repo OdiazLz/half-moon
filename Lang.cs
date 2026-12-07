@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace MenuLuna;
+namespace HalfMoon;
 
 static class Lang
 {

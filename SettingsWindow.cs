@@ -1,6 +1,6 @@
 using Microsoft.Win32;
 
-namespace MenuLuna;
+namespace HalfMoon;
 
 class SettingsWindow : Window
 {
@@ -14,7 +14,7 @@ class SettingsWindow : Window
     {
         this.icon = icon;
         ThemeMode = ThemeMode.Dark;
-        Title = Lang.T("MenuLuna: Personalizar", "MenuLuna: Customize");
+        Title = Lang.T("Half Moon: Personalizar", "Half Moon: Customize");
         Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/luna.ico"));
         Width = 560;
         Height = 660;
@@ -72,7 +72,7 @@ class SettingsWindow : Window
     void ResetAll()
     {
         string text = Lang.T("¿Volver a los valores originales? Tus juegos no se borran.", "Restore defaults? Your games will be kept.");
-        if (MessageBox.Show(this, text, "MenuLuna", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+        if (MessageBox.Show(this, text, "Half Moon", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
         Config.Reset();
         Build();
     }
@@ -123,7 +123,7 @@ class SettingsWindow : Window
         box.Click += (_, _) =>
         {
             try { set(box.IsChecked == true); }
-            catch (Exception ex) { MessageBox.Show(ex.Message, "MenuLuna"); }
+            catch (Exception ex) { MessageBox.Show(ex.Message, "Half Moon"); }
             Config.Save();
         };
         return box;

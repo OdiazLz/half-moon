@@ -1,9 +1,9 @@
-namespace MenuLuna;
+namespace HalfMoon;
 
 static class Startup
 {
     static string Dir => Environment.GetFolderPath(Environment.SpecialFolder.Startup);
-    static string Link => Path.Combine(Dir, "MenuLuna.lnk");
+    static string Link => Path.Combine(Dir, "Half Moon.lnk");
 
     public static bool Enabled
     {
@@ -17,14 +17,17 @@ static class Startup
 
     public static void MigrateOldShortcut()
     {
-        string old = Path.Combine(Dir, "Mis Juegos.lnk");
-        if (!File.Exists(old)) return;
-        try
+        foreach (string name in new[] { "Mis Juegos.lnk", "MenuLuna.lnk" })
         {
-            Enabled = true;
-            File.Delete(old);
+            string old = Path.Combine(Dir, name);
+            if (!File.Exists(old)) continue;
+            try
+            {
+                Enabled = true;
+                File.Delete(old);
+            }
+            catch (Exception) { }
         }
-        catch (Exception) { }
     }
 }
 

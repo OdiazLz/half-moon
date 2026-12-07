@@ -1,7 +1,7 @@
 using System.Windows.Interop;
 using System.Windows.Threading;
 
-namespace MenuLuna;
+namespace HalfMoon;
 
 class DesktopIcon : Window
 {
@@ -14,7 +14,7 @@ class DesktopIcon : Window
 
     public DesktopIcon()
     {
-        Title = "MenuLuna";
+        Title = "Half Moon";
         WindowStyle = WindowStyle.None;
         ResizeMode = ResizeMode.NoResize;
         AllowsTransparency = true;

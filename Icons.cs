@@ -1,7 +1,7 @@
 using System.Windows.Interop;
 using System.Windows.Media.Imaging;
 
-namespace MenuLuna;
+namespace HalfMoon;
 
 static class Icons
 {

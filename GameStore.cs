@@ -2,7 +2,7 @@ using System.Diagnostics;
 using Microsoft.VisualBasic.FileIO;
 using Microsoft.Win32;
 
-namespace MenuLuna;
+namespace HalfMoon;
 
 class Game(string path)
 {
@@ -41,7 +41,7 @@ static class GameStore
     {
         try { Process.Start(info); }
         catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223) { }
-        catch (Exception ex) { MessageBox.Show(ex.Message, "MenuLuna"); }
+        catch (Exception ex) { MessageBox.Show(ex.Message, "Half Moon"); }
     }
 
     public static void OpenFolder() => Start(new ProcessStartInfo(Config.Games) { UseShellExecute = true });
@@ -119,7 +119,7 @@ static class GameStore
         string dest = Path.Combine(Config.Games, name + Path.GetExtension(g.FilePath));
         if (File.Exists(dest) && !string.Equals(dest, g.FilePath, StringComparison.OrdinalIgnoreCase))
         {
-            MessageBox.Show(Lang.T("Ya hay un juego con ese nombre.", "A game with that name already exists."), "MenuLuna");
+            MessageBox.Show(Lang.T("Ya hay un juego con ese nombre.", "A game with that name already exists."), "Half Moon");
             return;
         }
         SaveOrder(All().Select(x => x.FileName));
@@ -146,7 +146,7 @@ static class GameStore
     public static void Remove(Game g)
     {
         string text = Lang.T($"¿Quitar {g.Name} del menú?\n\nEl juego no se desinstala.", $"Remove {g.Name} from the menu?\n\nThe game will not be uninstalled.");
-        if (MessageBox.Show(text, "MenuLuna", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        if (MessageBox.Show(text, "Half Moon", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         while (g.Cover is { } c) Recycle(c);
         Recycle(g.FilePath);
         Config.Save();
