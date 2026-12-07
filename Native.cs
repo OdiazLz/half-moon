@@ -17,6 +17,15 @@ static class Native
         int GetImage(SIZE size, int flags, out IntPtr hbm);
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    public struct RECT { public int L, T, R, B; }
+
+    [DllImport("user32.dll")]
+    public static extern short GetAsyncKeyState(int key);
+
+    [DllImport("user32.dll")]
+    public static extern bool GetWindowRect(IntPtr h, out RECT r);
+
     [DllImport("user32.dll")]
     public static extern bool GetCursorPos(out POINT p);
 

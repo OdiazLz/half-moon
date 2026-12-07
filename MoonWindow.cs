@@ -99,10 +99,13 @@ class MoonWindow : Window
         if (outside > 5) Finish();
     }
 
-    void Finish()
+    void Finish() => Finish(null);
+
+    void Finish(Action then)
     {
         if (closing) return;
         closing = true;
+        if (then != null) Closed += (_, _) => icon.Dispatcher.BeginInvoke(then, DispatcherPriority.Background);
         watch.Stop();
         canvas.IsHitTestVisible = false;
         var fade = new DoubleAnimation(0, Ms(260)) { EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } };
@@ -300,11 +303,7 @@ class MoonWindow : Window
 
     void ShowGameMenu(UIElement box, Game game, int index)
     {
-        Action Then(Action a) => () =>
-        {
-            Finish();
-            icon.Dispatcher.BeginInvoke(a, DispatcherPriority.Background);
-        };
+        Action Then(Action a) => () => Finish(a);
 
         var menu = Menus.Create()
             .Add("", Lang.T("Jugar", "Play"), Then(() => GameStore.Run(game)))
@@ -356,8 +355,7 @@ class MoonWindow : Window
         Canvas.SetTop(plus, anchor.Y - s / 2);
         plus.MouseLeftButtonUp += (_, _) =>
         {
-            Finish();
-            icon.Dispatcher.BeginInvoke(GameStore.Browse, DispatcherPriority.Background);
+            Finish(GameStore.Browse);
         };
         FadeIn(plus, 380);
         canvas.Children.Add(plus);

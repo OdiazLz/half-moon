@@ -129,12 +129,12 @@ class DesktopIcon : Window
         settings.Activate();
     }
 
-    public ContextMenu ShowMenu(UIElement target, Action before = null)
+    public ContextMenu ShowMenu(UIElement target, Action<Action> runner = null)
     {
         void Do(Action a)
         {
-            before?.Invoke();
-            Dispatcher.BeginInvoke(a, DispatcherPriority.Background);
+            if (runner != null) runner(a);
+            else Dispatcher.BeginInvoke(a, DispatcherPriority.Background);
         }
 
         var menu = Menus.Create()
