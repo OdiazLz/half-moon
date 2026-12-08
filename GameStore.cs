@@ -32,7 +32,10 @@ static class GameStore
 
     public static bool IsBroken(Game g)
     {
-        if (!Path.GetExtension(g.FilePath).Equals(".lnk", StringComparison.OrdinalIgnoreCase)) return !File.Exists(g.FilePath);
+        string ext = Path.GetExtension(g.FilePath).ToLowerInvariant();
+        if (!File.Exists(g.FilePath)) return true;
+        if (ext == ".url") return IsBrokenUrl(g.FilePath);
+        if (ext != ".lnk") return false;
         try
         {
             string target = Shortcut.Target(g.FilePath);
@@ -40,6 +43,32 @@ static class GameStore
             return Directory.Exists(Path.GetPathRoot(target)) && !File.Exists(target) && !Directory.Exists(target);
         }
         catch (Exception) { return false; }
+    }
+
+    static bool IsBrokenUrl(string file)
+    {
+        try
+        {
+            string line = File.ReadLines(file).FirstOrDefault(l => l.StartsWith("URL=", StringComparison.OrdinalIgnoreCase));
+            if (line == null || !Uri.TryCreate(line[4..].Trim(), UriKind.Absolute, out var uri)) return false;
+            if (uri.IsFile) return !uri.IsUnc && Directory.Exists(Path.GetPathRoot(uri.LocalPath)) && !File.Exists(uri.LocalPath) && !Directory.Exists(uri.LocalPath);
+            if (uri.Scheme is "http" or "https") return false;
+            using var key = Registry.ClassesRoot.OpenSubKey(uri.Scheme);
+            if (key == null) return true;
+            using var command = key.OpenSubKey(@"shell\open\command");
+            string exe = ExecutableOf(command?.GetValue(null) as string);
+            return exe != null && Path.IsPathRooted(exe) && !File.Exists(exe);
+        }
+        catch (Exception) { return false; }
+    }
+
+    static string ExecutableOf(string command)
+    {
+        if (string.IsNullOrWhiteSpace(command)) return null;
+        command = Environment.ExpandEnvironmentVariables(command.Trim());
+        if (command[0] == '"') return command.Split('"')[1];
+        int i = command.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
+        return i < 0 ? null : command[..(i + 4)];
     }
 
     public static void Run(Game g, bool admin = false)
