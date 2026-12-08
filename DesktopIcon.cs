@@ -36,6 +36,11 @@ class DesktopIcon : Window
         Drop += (_, e) => { if (e.Data.GetData(DataFormats.FileDrop) is string[] files) GameStore.Add(files); };
         SourceInitialized += (_, _) => SendToDesktop();
         Config.Changed += Apply;
+        Closed += (_, _) =>
+        {
+            Config.Changed -= Apply;
+            hover.Stop();
+        };
     }
 
     void Apply()
@@ -144,7 +149,7 @@ class DesktopIcon : Window
             .Add("", Lang.T("Mover ícono", "Move icon"), () => Do(StartMove))
             .Add("", Lang.T("Abrir carpeta de juegos", "Open games folder"), () => Do(GameStore.OpenFolder))
             .Line()
-            .Add("", Lang.T("Salir", "Exit"), () => Application.Current.Shutdown());
+            .Add("", Lang.T("Salir", "Exit"), Program.Quit);
         menu.PlacementTarget = target;
         menu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
         menu.IsOpen = true;

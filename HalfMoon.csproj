@@ -10,7 +10,7 @@
     <NoWarn>$(NoWarn);WPF0001</NoWarn>
     <ApplicationIcon>luna.ico</ApplicationIcon>
     <StartupObject>HalfMoon.Program</StartupObject>
-    <Version>1.0.1</Version>
+    <Version>1.0.2</Version>
     <AssemblyName>HalfMoon</AssemblyName>
     <Product>Half Moon</Product>
     <SatelliteResourceLanguages>es</SatelliteResourceLanguages>

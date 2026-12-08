@@ -30,11 +30,31 @@ static class GameStore
             .ToList();
     }
 
+    public static bool IsBroken(Game g)
+    {
+        if (!Path.GetExtension(g.FilePath).Equals(".lnk", StringComparison.OrdinalIgnoreCase)) return !File.Exists(g.FilePath);
+        try
+        {
+            string target = Shortcut.Target(g.FilePath);
+            if (string.IsNullOrEmpty(target) || !Path.IsPathRooted(target) || target.StartsWith(@"\\")) return false;
+            return Directory.Exists(Path.GetPathRoot(target)) && !File.Exists(target) && !Directory.Exists(target);
+        }
+        catch (Exception) { return false; }
+    }
+
     public static void Run(Game g, bool admin = false)
     {
+        if (IsBroken(g))
+        {
+            OfferRemoval(g, Lang.T("El acceso directo apunta a algo que ya no existe.", "The shortcut points to something that no longer exists."));
+            return;
+        }
         var info = new ProcessStartInfo(g.FilePath) { UseShellExecute = true, WorkingDirectory = Config.Games };
         if (admin) info.Verb = "runas";
-        Start(info);
+        try { Process.Start(info); }
+        catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223) { }
+        catch (System.ComponentModel.Win32Exception ex) { OfferRemoval(g, new System.ComponentModel.Win32Exception(ex.NativeErrorCode).Message); }
+        catch (Exception ex) { OfferRemoval(g, ex.Message); }
     }
 
     static void Start(ProcessStartInfo info)
@@ -57,7 +77,51 @@ static class GameStore
         Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\""));
     }
 
-    public static void Browse()
+    static void OfferRemoval(Game g, string reason)
+    {
+        string text = Lang.T($"No se pudo abrir {g.Name}.\n{reason}\n\n¿Quitarlo del menú?", $"Could not open {g.Name}.\n{reason}\n\nRemove it from the menu?");
+        if (MessageBox.Show(text, "Half Moon", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes) Delete(g);
+    }
+
+    static void Helper(params string[] args)
+    {
+        var info = new ProcessStartInfo(Environment.ProcessPath) { UseShellExecute = false };
+        foreach (string a in args) info.ArgumentList.Add(a);
+        try
+        {
+            var dispatcher = Application.Current.Dispatcher;
+            var process = new Process { StartInfo = info, EnableRaisingEvents = true };
+            process.Exited += (_, _) =>
+            {
+                process.Dispose();
+                dispatcher.BeginInvoke(Config.Save);
+            };
+            process.Start();
+        }
+        catch (Exception ex) { MessageBox.Show(ex.Message, "Half Moon"); }
+    }
+
+    public static bool RunHelper(string[] args)
+    {
+        if (args.Length == 0) return false;
+        switch (args[0])
+        {
+            case "--add":
+                BrowseHere();
+                return true;
+            case "--image" when args.Length > 1:
+                ChooseImageHere(new Game(args[1]));
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    public static void Browse() => Helper("--add");
+
+    public static void ChooseImage(Game g) => Helper("--image", g.FilePath);
+
+    static void BrowseHere()
     {
         var dialog = new OpenFileDialog
         {
@@ -67,21 +131,35 @@ static class GameStore
             DereferenceLinks = false,
             Multiselect = true
         };
-        if (dialog.ShowDialog() == true) Add(dialog.FileNames);
+        if (dialog.ShowDialog() == true) Copy(dialog.FileNames);
     }
 
     public static void Add(IEnumerable<string> files)
     {
+        Copy(files);
+        Config.Save();
+    }
+
+    static void Copy(IEnumerable<string> files)
+    {
+        var failed = new List<string>();
         foreach (string f in files)
         {
-            string ext = Path.GetExtension(f).ToLowerInvariant();
-            if (!Launchers.Contains(ext)) continue;
-            if (ext is ".exe" or ".bat")
-                Shortcut.Create(Unique(Path.GetFileNameWithoutExtension(f), ".lnk"), f);
-            else if (!string.Equals(Path.GetDirectoryName(f), Config.Games, StringComparison.OrdinalIgnoreCase))
-                File.Copy(f, Unique(Path.GetFileNameWithoutExtension(f), ext));
+            try { CopyOne(f); }
+            catch (Exception) { failed.Add(Path.GetFileNameWithoutExtension(f)); }
         }
-        Config.Save();
+        if (failed.Count > 0)
+            MessageBox.Show(Lang.T("No se pudo agregar: ", "Could not add: ") + string.Join(", ", failed), "Half Moon");
+    }
+
+    static void CopyOne(string f)
+    {
+        string ext = Path.GetExtension(f).ToLowerInvariant();
+        if (!Launchers.Contains(ext)) return;
+        if (ext is ".exe" or ".bat")
+            Shortcut.Create(Unique(Path.GetFileNameWithoutExtension(f), ".lnk"), f);
+        else if (!string.Equals(Path.GetDirectoryName(f), Config.Games, StringComparison.OrdinalIgnoreCase))
+            File.Copy(f, Unique(Path.GetFileNameWithoutExtension(f), ext));
     }
 
     static string Unique(string name, string ext)
@@ -91,7 +169,7 @@ static class GameStore
         return path;
     }
 
-    public static void ChooseImage(Game g)
+    static void ChooseImageHere(Game g)
     {
         var dialog = new OpenFileDialog { Filter = Lang.T("Imágenes", "Images") + "|*.png;*.jpg;*.jpeg" };
         if (dialog.ShowDialog() != true) return;
@@ -101,7 +179,6 @@ static class GameStore
         File.Copy(dialog.FileName, temp, true);
         while (g.Cover is { } old) Recycle(old);
         File.Move(temp, dest, true);
-        Config.Save();
     }
 
     public static void ClearImage(Game g)
@@ -147,8 +224,17 @@ static class GameStore
     {
         string text = Lang.T($"¿Quitar {g.Name} del menú?\n\nEl juego no se desinstala.", $"Remove {g.Name} from the menu?\n\nThe game will not be uninstalled.");
         if (MessageBox.Show(text, "Half Moon", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
-        while (g.Cover is { } c) Recycle(c);
-        Recycle(g.FilePath);
+        Delete(g);
+    }
+
+    static void Delete(Game g)
+    {
+        try
+        {
+            while (g.Cover is { } c) Recycle(c);
+            if (File.Exists(g.FilePath)) Recycle(g.FilePath);
+        }
+        catch (Exception ex) { MessageBox.Show(ex.Message, "Half Moon"); }
         Config.Save();
     }
 

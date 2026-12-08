@@ -24,8 +24,19 @@ static class Icons
 
     public static BitmapSource FromShell(string path)
     {
-        var big = Shell(path, 128);
-        return big != null && IsTiny(big) ? Shell(path, 48) ?? big : big;
+        var image = Shell(path, 128);
+        if (image != null && IsTiny(image)) image = Shell(path, 48) ?? image;
+        return image != null && !IsBlank(image) ? image : null;
+    }
+
+    static bool IsBlank(BitmapSource source)
+    {
+        var bmp = new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
+        var px = new byte[bmp.PixelWidth * bmp.PixelHeight * 4];
+        bmp.CopyPixels(px, bmp.PixelWidth * 4, 0);
+        for (int i = 3; i < px.Length; i += 4)
+            if (px[i] > 10) return false;
+        return true;
     }
 
     static bool IsTiny(BitmapSource source)

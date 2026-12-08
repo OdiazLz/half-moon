@@ -295,7 +295,7 @@ class MoonWindow : Window
             Zoom(zoom, 1, 420, 0);
             label.Text = "";
         };
-        box.MouseLeftButtonUp += (_, _) => { Finish(); GameStore.Run(game); };
+        box.MouseLeftButtonUp += (_, _) => Finish(() => GameStore.Run(game));
         box.MouseRightButtonUp += (_, e) => { e.Handled = true; ShowGameMenu(box, game, index); };
         canvas.Children.Add(box);
         tiles.Add(new Tile(box, move));
